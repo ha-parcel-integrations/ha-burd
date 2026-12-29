@@ -196,6 +196,8 @@ class BurdCoordinator(DataUpdateCoordinator[list[dict]]):
         # Codes whose last fetch failed, so a failure that persists poll after
         # poll is logged once (and its recovery once) instead of every cycle.
         self._failing_codes: set[str] = set()
+        # Codes still without a successful fetch since the first refresh.
+        self._unread_at_start: set[str] = set()
         # Consecutive 429 responses across all tracked parcels, for the
         # exponential backoff in Section 3. Reset to 0 on any success.
         self._consecutive_429 = 0
@@ -330,6 +332,7 @@ class BurdCoordinator(DataUpdateCoordinator[list[dict]]):
             if code in tracked_codes
         }
         self._failing_codes &= tracked_codes
+        self._unread_at_start &= tracked_codes
 
         # A delivered parcel's payload can never change again, so it is
         # dropped from the fetch — not from ``codes``/the options list, which
@@ -477,6 +480,10 @@ class BurdCoordinator(DataUpdateCoordinator[list[dict]]):
             if self._parcel_codes[id(parcel)] not in never_fetched
             or parcel["barcode"] in (self._known_state or {})
         ]
+        if self._known_state is None:
+            self._unread_at_start = never_fetched
+        else:
+            self._record_late_starters(tracked, never_fetched)
         self._fire_change_events(tracked)
         self._known_state = {
             parcel["barcode"]: parcel["status"]
@@ -521,6 +528,31 @@ class BurdCoordinator(DataUpdateCoordinator[list[dict]]):
             if now - since >= grace:
                 final.add(code)
         return final
+
+    def _record_late_starters(
+        self, parcels: list[dict], never_fetched: set[str]
+    ) -> None:
+        """Record parcels whose first fetch after a start failed, silently.
+
+        They were tracked before the start, so their first successful fetch
+        belongs to the silent first refresh and must not fire as a new parcel.
+        """
+        known_state = self._known_state
+        if known_state is None:
+            return
+        if self._known_delivery_times is None:
+            self._known_delivery_times = {}
+        for parcel in parcels:
+            code = self._parcel_codes[id(parcel)]
+            if code not in self._unread_at_start or code in never_fetched:
+                continue
+            self._unread_at_start.discard(code)
+            if barcode := parcel.get("barcode"):
+                known_state[barcode] = parcel["status"]
+                self._known_delivery_times[barcode] = (
+                    parcel.get("planned_from"),
+                    parcel.get("planned_to"),
+                )
 
     def _fire_change_events(self, parcels: list[dict]) -> None:
         """Fire registered / status-changed / delivered / delivery-time events.

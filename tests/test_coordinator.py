@@ -532,6 +532,47 @@ async def test_a_failed_fetch_does_not_forget_an_unknown_parcel(hass):
     assert [event.event_type for event in fired] == [f"{DOMAIN}_parcel_delivered"]
 
 
+@pytest.mark.parametrize("added_later", [False, True])
+async def test_registered_after_a_failed_first_fetch(hass, added_later):
+    """Silent for a parcel tracked before the start, not for one added since."""
+    both = [{CONF_TRACKING_CODE: ACTIVE_CODE}, {CONF_TRACKING_CODE: OTHER_CODE}]
+    entry = _entry_with(both[:1] if added_later else both)
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    failing = True
+
+    async def _get(code, token=None):
+        if code == OTHER_CODE and failing:
+            raise BurdApiError("HTTP 500")
+        return active_sample(code)
+
+    client.async_get_parcel.side_effect = _get
+    coordinator = BurdCoordinator(hass, client, entry)
+
+    fired = []
+    for suffix in (
+        "parcel_registered",
+        "parcel_status_changed",
+        "parcel_delivered",
+        "parcel_delivery_time_changed",
+    ):
+        hass.bus.async_listen(f"{DOMAIN}_{suffix}", lambda e: fired.append(e))
+
+    await coordinator._async_update_data()
+    if added_later:
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_PARCELS: both}
+        )
+    await coordinator._async_update_data()
+    failing = False
+    await coordinator._async_update_data()
+    await coordinator._async_update_data()
+    await hass.async_block_till_done()
+
+    expected = [f"{DOMAIN}_parcel_registered"] if added_later else []
+    assert [event.event_type for event in fired] == expected
+
+
 async def test_fires_registered_event_for_new_parcel(hass):
     entry = _entry_with([{CONF_TRACKING_CODE: ACTIVE_CODE}])
     entry.add_to_hass(hass)
