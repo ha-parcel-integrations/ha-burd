@@ -3,7 +3,7 @@
 <!-- ha-marketplace:exclude-start -->
 [![Release](https://img.shields.io/github/v/release/ha-parcel-integrations/ha-burd.svg)](https://github.com/ha-parcel-integrations/ha-burd/releases)
 [![Downloads](https://img.shields.io/github/downloads/ha-parcel-integrations/ha-burd/total.svg)](https://github.com/ha-parcel-integrations/ha-burd/releases)
-[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://hacs.xyz)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 <!-- ha-marketplace:exclude-end -->
 
@@ -58,13 +58,13 @@ A custom Home Assistant integration that tracks your [Burd](https://burd.dk) eve
 
 ### Marketplace (recommended)
 
-Click the button below to open this repository in the Marketplace, then install **Burd**:
+1. Open the Marketplace and search for **Burd**.
+2. Install it.
+3. Restart Home Assistant if it asks you to.
+
+Or click the button below to open it directly in the Marketplace:
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ha-parcel-integrations&repository=ha-burd&category=integration)
-
-Or add it by hand: in the Marketplace, choose the three-dot menu → **Custom repositories**, add `https://github.com/ha-parcel-integrations/ha-burd` as an **Integration** and install **Burd**.
-
-Restart Home Assistant if it asks you to.
 
 ### Manual
 
